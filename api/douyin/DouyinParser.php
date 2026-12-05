@@ -686,33 +686,37 @@ class DouyinParser
         $redirected = false;
 
         for ($i = 0; $i < $max; $i++) {
+            $headers = '';
             $ch = curl_init($current);
             curl_setopt_array($ch, [
                 CURLOPT_USERAGENT => self::DESKTOP_UA,
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_FOLLOWLOCATION => false,
-                CURLOPT_HEADER => true,
                 CURLOPT_TIMEOUT => 10,
                 CURLOPT_SSL_VERIFYPEER => false,
                 CURLOPT_SSL_VERIFYHOST => false,
+                // 只要响应头：头走回调收集，正文立刻丢弃并中断传输。
+                // 原版 HEADER+RETURNTRANSFER 会把整个视频读进内存，图集场景直接把 PHP 撑爆。
+                CURLOPT_HEADERFUNCTION => function ($ch, $line) use (&$headers) {
+                    $headers .= $line;
+                    return strlen($line);
+                },
+                CURLOPT_WRITEFUNCTION => function ($ch, $data) {
+                    return 0;
+                },
             ]);
-            $response = curl_exec($ch);
-            $error = curl_error($ch);
-            $headerSize = (int)curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+            curl_exec($ch);
             $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
             curl_close($ch);
 
-            if ($error || $response === false || $httpCode < 300 || $httpCode >= 400) {
+            if ($httpCode < 300 || $httpCode >= 400) {
                 break;
             }
-
-            $headerText = substr((string)$response, 0, $headerSize);
-            if (!preg_match('/^location:\s*(\S+)/mi', $headerText, $matches)) {
+            if (!preg_match('/^location:\s*(\S+)/mi', $headers, $matches)) {
                 break;
             }
 
             $location = trim($matches[1]);
-            // 相对地址转绝对
             if (strpos($location, 'http') !== 0) {
                 $parsed = parse_url($current);
                 if (!empty($parsed['scheme']) && !empty($parsed['host'])) {
@@ -753,7 +757,7 @@ class DouyinParser
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_ENCODING => 'gzip,deflate',
+            CURLOPT_ENCODING => '',
             CURLOPT_TIMEOUT => $timeout,
             CURLOPT_SSL_VERIFYPEER => false,
             CURLOPT_SSL_VERIFYHOST => false,

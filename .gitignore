@@ -4,3 +4,12 @@
 
 # 本地赞助明细（不进 Git）
 赞助名单-明细.md
+
+# 海外解析运行期文件与敏感配置
+sv-overseas/.env
+sv-overseas/cache/
+sv-overseas/cookies/*.txt
+overseas/
+__pycache__/
+*.pyc
+.DS_Store

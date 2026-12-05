@@ -53,16 +53,70 @@ $platforms = [
         'keywords' => ['izuiyou'],
         'path' => 'zuiyou.php',
     ],
+    // ==================== 海外平台（由 sv-overseas 代理解析） ====================
+    'youtube' => [
+        'keywords' => ['youtube.com', 'youtu.be'],
+        'path' => 'overseas.php',
+    ],
+    'tiktok' => [
+        'keywords' => ['tiktok.com', 'tiktokv.com'],
+        'path' => 'overseas.php',
+    ],
+    'twitter' => [
+        'keywords' => ['://x.com/', '://www.x.com/', '://mobile.x.com/', 'twitter.com', 'fxtwitter.com', 'vxtwitter.com', '://t.co/'],
+        'path' => 'overseas.php',
+    ],
+    'instagram' => [
+        'keywords' => ['instagram.com', 'instagr.am'],
+        'path' => 'overseas.php',
+    ],
+    'threads' => [
+        'keywords' => ['threads.net', 'threads.com'],
+        'path' => 'overseas.php',
+    ],
+    'facebook' => [
+        'keywords' => ['facebook.com', 'fb.watch', 'fb.com'],
+        'path' => 'overseas.php',
+    ],
+    'reddit' => [
+        'keywords' => ['reddit.com', 'redd.it'],
+        'path' => 'overseas.php',
+    ],
+    'pinterest' => [
+        'keywords' => ['pinterest.com', '://pin.it/'],
+        'path' => 'overseas.php',
+    ],
+    'twitch' => [
+        'keywords' => ['twitch.tv'],
+        'path' => 'overseas.php',
+    ],
+    'vimeo' => [
+        'keywords' => ['vimeo.com'],
+        'path' => 'overseas.php',
+    ],
+    'bluesky' => [
+        'keywords' => ['bsky.app'],
+        'path' => 'overseas.php',
+    ],
+    'soundcloud' => [
+        'keywords' => ['soundcloud.com'],
+        'path' => 'overseas.php',
+    ],
+    'dailymotion' => [
+        'keywords' => ['dailymotion.com', 'dai.ly'],
+        'path' => 'overseas.php',
+    ],
 ];
 
 // 转发请求超时（秒）
-$requestTimeout = 30;
+$requestTimeout = 60;
 
 // 允许参与上游接口地址构造的域名白名单（精确匹配，支持带端口）。
 // 留空 = 仅信任 Web 服务器配置的 SERVER_NAME（无法被请求头伪造），
 // 防止伪造 Host 头把聚合转发指到任意主机（SSRF）。
 // 反向代理/多域名部署时在此列出本站域名，例如 ['api.example.com', 'www.example.com']。
-$allowedHosts = [];
+// 反代/内网/多域名部署时在此列出允许的访问主机（如 ['192.168.1.1:8090', 'api.example.com']）。
+$allowedHosts = ['127.0.0.1:8090', '127.0.0.1', 'localhost:8090', 'localhost'];
 
 // 是否允许私网/保留地址作为本站域名（127.0.0.1、内网 IP 等）。
 // 仅本地开发（php -S、localhost 调试）临时置为 true；生产环境必须保持 false，

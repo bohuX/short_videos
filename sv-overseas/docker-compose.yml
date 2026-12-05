@@ -1,0 +1,14 @@
+services:
+  sv-overseas:
+    build: .
+    container_name: sv-overseas
+    restart: unless-stopped
+    network_mode: host
+    # 如果不想用 host 网络，可注释掉 network_mode: host 并改用下面端口映射：
+    # ports:
+    #   - "8091:8091"
+    env_file:
+      - .env
+    volumes:
+      - ./cookies:/data/cookies:ro
+      - ./cache:/data/cache

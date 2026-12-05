@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 抖音 CDN 有防盗链：带本站 Referer 会 403。必须整页声明不带来源。 -->
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0f17">
+<title>去水印</title>
+<style>
+  :root{
+    --bg:#0b0f17; --card:#141b26; --card2:#1b2432; --line:#26313f;
+    --tx:#e8edf5; --tx2:#9aa8bb; --tx3:#6c7a8d;
+    --accent:#4f8cff; --ok:#35c07d; --warn:#f0a33c; --err:#ef5a5a;
+    --r:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--tx);
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro SC","PingFang SC","Microsoft YaHei",sans-serif;
+    padding:calc(18px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
+    max-width:600px; margin:0 auto;
+  }
+  header{margin-bottom:16px}
+  h1{font-size:22px;margin:0 0 4px;letter-spacing:.5px;font-weight:650}
+  header p{margin:0;color:var(--tx3);font-size:12.5px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+  textarea{
+    width:100%;min-height:76px;resize:vertical;border:0;outline:0;
+    background:var(--card2);color:var(--tx);border-radius:10px;padding:11px 12px;
+    font:14px/1.55 inherit;border:1px solid transparent;transition:border-color .15s
+  }
+  textarea:focus{border-color:var(--accent)}
+  textarea::placeholder{color:var(--tx3)}
+  .row{display:flex;gap:9px;margin-top:10px}
+  button{
+    flex:1;border:1px solid var(--line);background:var(--card2);color:var(--tx);
+    border-radius:10px;padding:11px 14px;font:600 14.5px/1 inherit;cursor:pointer;
+    transition:opacity .15s, transform .06s
+  }
+  button:active{transform:scale(.985)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:disabled{opacity:.5;cursor:default}
+  button.busy{opacity:.7}
+
+  .res{margin-top:14px}
+  .res:empty{display:none}
+  .media{border-radius:12px;overflow:hidden;background:#000;position:relative}
+  .media video{width:100%;display:block;max-height:66vh;background:#000}
+  .media img{width:100%;display:block}
+  .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  .gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px;display:block}
+
+  .meta{padding:11px 2px 0}
+  .title{font-size:14.5px;line-height:1.5;margin:0 0 6px;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+  .sub{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--tx3)}
+  .tag{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:1px 7px;color:var(--tx2)}
+  .acts{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap}
+  .acts a,.acts button{
+    flex:1;min-width:110px;display:flex;align-items:center;justify-content:center;gap:6px;
+    text-decoration:none;padding:12px 14px;border-radius:10px;font:600 14.5px/1 inherit;
+    border:1px solid var(--line);background:var(--card2);color:var(--tx);cursor:pointer
+  }
+  .acts a.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .acts svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+  .note{margin-top:11px;font-size:11.5px;color:var(--tx3);line-height:1.65;
+    padding:9px 11px;border-radius:9px;background:var(--card2);border:1px solid var(--line)}
+  .note b{color:var(--tx2);font-weight:600}
+
+  .msg{margin-top:12px;padding:12px 14px;border-radius:11px;font-size:13.5px;line-height:1.6}
+  .msg.err{background:rgba(239,90,90,.1);border:1px solid rgba(239,90,90,.35);color:#ffb3b3}
+  .msg.ok{background:rgba(53,192,125,.1);border:1px solid rgba(53,192,125,.3);color:#8fe0b6}
+
+  .skeleton{height:190px;border-radius:12px;background:linear-gradient(100deg,#141b26 30%,#1e2836 50%,#141b26 70%);
+    background-size:200% 100%;animation:sk 1.2s infinite}
+  @keyframes sk{0%{background-position:120% 0}100%{background-position:-20% 0}}
+
+  .toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
+    background:#e8edf5;color:#0b0f17;font-size:13px;font-weight:600;padding:9px 16px;border-radius:20px;
+    opacity:0;pointer-events:none;transition:.22s;z-index:99;max-width:82vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  .hint{margin-top:20px;text-align:center;font-size:11.5px;color:var(--tx3);line-height:1.8}
+  .hint b{color:var(--tx2)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>去水印</h1>
+  <p>抖音 · 快手 · 小红书 · 微博 · B站 · 皮皮虾 · 汽水音乐</p>
+</header>
+
+<div class="card">
+  <textarea id="q" placeholder="粘贴分享链接，整段分享文案也行，会自动挑出链接"></textarea>
+  <div class="row">
+    <button id="paste" type="button">粘贴</button>
+    <button id="go" class="primary" type="button">解析</button>
+  </div>
+</div>
+
+<div id="out" class="res"></div>
+
+<div class="hint">
+  链接直接粘进来就好，<b>不需要装 App</b>。<br>
+  下载后文件在「下载」目录；iPhone 在「文件」App 的下载里。
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var UA = navigator.userAgent;
+  var isIOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  var ICON = {
+    dl:'<svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 12 5 5 5-5"/><path d="M4 21h16"/></svg>',
+    link:'<svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg>',
+    play:'<svg viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></svg>'
+  };
+
+  var toastTimer = null;
+  function toast(msg){
+    var t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2200);
+  }
+
+  /* UTF-8 安全的 base64url，服务端按同样规则解码 */
+  function b64u(str){
+    var bytes = new TextEncoder().encode(str), bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+
+  function pickLink(text){
+    var m = String(text || '').match(/https?:\/\/[^\s"'<>()（）【】]+/g);
+    return m ? m[0].replace(/[，。,.;；]+$/,'') : '';
+  }
+
+  function platformOf(u){
+    var h = (u || '').toLowerCase();
+    if (/douyin|iesdouyin/.test(h)) return '抖音';
+    if (/kuaishou|gifshow|chenzhongtech/.test(h)) return '快手';
+    if (/xiaohongshu|xhslink/.test(h)) return '小红书';
+    if (/weibo/.test(h)) return '微博';
+    if (/bilibili|b23\.tv|bili/.test(h)) return 'B站';
+    if (/pipix|pipigx/.test(h)) return '皮皮虾';
+    if (/izuiyou|zuiyou/.test(h)) return '最右';
+    if (/doubao/.test(h)) return '豆包';
+    if (/toutiao/.test(h)) return '头条';
+    return '';
+  }
+
+  function safeName(t){
+    var n = String(t || 'video').replace(/[\\\/:*?"<>|\r\n\t]/g, ' ').replace(/\s+/g,' ').trim();
+    return n.slice(0, 60) || 'video';
+  }
+
+  function dur(sec){
+    sec = parseInt(sec, 10);
+    if (!sec || sec < 0) return '';
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ':' + (s < 10 ? '0' + s : s);
+  }
+
+  function dlHref(url, name){
+    return 'dl.php?u=' + b64u(url) + '&n=' + b64u(safeName(name));
+  }
+
+  function copyText(text){
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function(){ toast('直链已复制'); },
+        function(){ fallbackCopy(text); });
+    } else {
+      fallbackCopy(text);
+    }
+  }
+  function fallbackCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('直链已复制'); }
+    catch(e){ toast('复制失败，请手动选中'); }
+    document.body.removeChild(ta);
+  }
+
+  function render(data, srcUrl){
+    var out = $('out');
+    out.innerHTML = '';
+
+    var type = data.type || 'video';
+    var title = data.title || data.desc || '未命名';
+    var author = (data.author && data.author.name) || '';
+    var plat = platformOf(srcUrl);
+
+    /* 媒体区 */
+    var media = document.createElement('div');
+    media.className = 'media';
+
+    var imgs = (data.images || []).map(function(it){
+      return typeof it === 'string' ? it : (it.url || it.original_url || '');
+    }).filter(Boolean);
+
+    if (type === 'images' || (imgs.length && type !== 'video')) {
+      var g = document.createElement('div'); g.className = 'gallery';
+      imgs.forEach(function(u){
+        var a = document.createElement('a');
+        a.href = u; a.target = '_blank'; a.rel = 'noreferrer';
+        var im = document.createElement('img');
+        im.src = u; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer'; im.alt = '';
+        a.appendChild(im); g.appendChild(a);
+      });
+      media.appendChild(g);
+    } else if (data.url) {
+      var v = document.createElement('video');
+      v.src = data.url; v.poster = data.cover || '';
+      v.controls = true; v.playsInline = true; v.preload = 'metadata';
+      v.setAttribute('referrerpolicy', 'no-referrer');
+      v.addEventListener('error', function(){
+        // 主流失败：换备用线路重试一次
+        var bk = (data.video_backup || [])[0];
+        if (bk && v.src !== bk) { v.src = bk; v.load(); }
+      });
+      media.appendChild(v);
+    } else if (data.cover) {
+      var cov = document.createElement('img');
+      cov.src = data.cover; cov.referrerPolicy = 'no-referrer'; cov.alt = '';
+      media.appendChild(cov);
+    }
+
+    var box = document.createElement('div');
+    if (media.children.length) box.appendChild(media);
+
+    /* 信息 */
+    var meta = document.createElement('div'); meta.className = 'meta';
+    var h = document.createElement('p'); h.className = 'title'; h.textContent = title;
+    meta.appendChild(h);
+
+    var sub = document.createElement('div'); sub.className = 'sub';
+    if (plat) sub.appendChild(tag(plat));
+    if (author) sub.appendChild(tag(author));
+    if (data.size_label) sub.appendChild(tag(data.size_label));
+    var d = dur(data.duration);
+    if (d) sub.appendChild(tag(d));
+    if (sub.children.length) meta.appendChild(sub);
+    box.appendChild(meta);
+
+    /* 按钮 */
+    if (data.url) {
+      var acts = document.createElement('div'); acts.className = 'acts';
+
+      var a1 = document.createElement('a');
+      a1.className = 'primary';
+      a1.href = dlHref(data.url, title);
+      a1.setAttribute('download', safeName(title) + '.mp4');
+      a1.rel = 'noreferrer';
+      a1.innerHTML = ICON.dl + '<span>下载原片</span>';
+      a1.onclick = function(){ toast(isIOS ? '已开始下载 · 在「文件」App 的下载里' : '已开始下载 · 到通知栏或下载目录看'); };
+      acts.appendChild(a1);
+
+      var b1 = document.createElement('button');
+      b1.type = 'button';
+      b1.innerHTML = ICON.link + '<span>复制直链</span>';
+      b1.onclick = function(){ copyText(data.url); };
+      acts.appendChild(b1);
+
+      box.appendChild(acts);
+
+      var note = document.createElement('div'); note.className = 'note';
+      note.innerHTML = '「下载原片」拿到的是<b>无水印文件</b>，'
+        + (isIOS ? '存进「文件」→ 下载。' : '进「下载」目录，相册多数能看到。')
+        + '直链有时效，几小时后失效，要存就现在。';
+      box.appendChild(note);
+    }
+
+    out.appendChild(box);
+  }
+
+  function tag(text){
+    var s = document.createElement('span'); s.className = 'tag'; s.textContent = text; return s;
+  }
+
+  function error(msg){
+    var out = $('out');
+    out.innerHTML = '<div class="msg err">' + msg + '</div>';
+  }
+
+  var busy = false;
+  function go(){
+    if (busy) return;
+    var raw = $('q').value.trim();
+    var link = pickLink(raw);
+    if (!link) { error('没找到链接。把分享文案整段粘进来也行，或者只粘 https 开头的那一段。'); return; }
+
+    busy = true;
+    var btn = $('go'); btn.disabled = true; btn.classList.add('busy'); btn.textContent = '解析中';
+    $('out').innerHTML = '<div class="skeleton"></div>';
+
+    fetch('api/sv.php?url=' + encodeURIComponent(link), { credentials:'omit' })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (!j || (j.code !== 200 && !j.data)) {
+          error('解析失败：' + ((j && j.msg) ? j.msg : '接口没有返回数据') + '<br><span style="opacity:.7">链接过期或平台改了接口，换一条试试。</span>');
+          return;
+        }
+        var d = j.data;
+        if (d.error) { error('解析失败：' + d.error); return; }
+        var hasUrl = !!d.url, hasImg = (d.images || []).length;
+        if (!hasUrl && !hasImg) { error('没解析出可下载的内容。可能是私密作品、已删除，或需要登录。'); return; }
+        render(d, link);
+      })
+      .catch(function(e){
+        error('请求出错：' + e.message + '<br><span style="opacity:.7">检查一下软路由 8090 是否在跑。</span>');
+      })
+      .then(function(){
+        busy = false; btn.disabled = false; btn.classList.remove('busy'); btn.textContent = '解析';
+      });
+  }
+
+  $('go').onclick = go;
+  $('q').addEventListener('keydown', function(e){
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); go(); }
+  });
+
+  $('paste').onclick = function(){
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.readText().then(function(t){
+        if (t) { $('q').value = t; go(); } else toast('剪贴板是空的');
+      }, function(){ toast('浏览器不让读剪贴板，手动粘贴一下'); });
+    } else {
+      toast('手动粘贴一下，这里读不到剪贴板');
+    }
+  };
+})();
+</script>
+</body>
+</html>

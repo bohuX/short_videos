@@ -1,7 +1,8 @@
 <div align="center">
   <img width="100px" alt="logo" src="img/icon.png"/>
-  <h1>短视频去水印解析接口</h1>
-  <p><em>多平台短视频解析 · 免 Cookie · 无水印直链 · 视频开箱即用</em></p>
+  <h1>短视频去水印解析接口（含海外平台扩展版）</h1>
+  <p><em>国内主流平台 + YouTube / TikTok / X / Instagram 等海外平台解析 · 无水印直链 & 流式下载</em></p>
+  <p><strong>💡 本 Fork 新增海外平台 Docker Sidecar、Web 下载页及 OpenWrt 适配修复，部署请见 <a href="OVERSEAS_DEPLOY.md">OVERSEAS_DEPLOY.md</a></strong></p>
   <div>
     <a href="https://github.com/jiuhunwl/short_videos/blob/main/LICENSE">
       <img src="https://img.shields.io/github/license/jiuhunwl/short_videos" alt="许可证" />
